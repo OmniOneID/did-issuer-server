@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
 import org.omnione.did.core.manager.DidManager;
 import org.omnione.did.data.model.did.DidDocument;
+import org.omnione.did.data.model.did.Proof;
 import org.omnione.did.data.model.did.VerificationMethod;
 import org.omnione.did.issuer.v1.agent.service.provider.SpringIssueDataProvider;
 import org.omnione.did.issuer.v1.agent.service.query.TransactionService;
@@ -17,6 +18,8 @@ import org.omnione.did.sdk.issuer.model.data.Holder;
 import org.omnione.did.sdk.issuer.model.domain.*;
 import org.omnione.did.sdk.issuer.model.dto.*;
 import org.omnione.did.sdk.issuer.protocol.vc.IssueVcProtocol;
+import org.omnione.did.sdk.issuer.model.data.DidAuth;
+import org.omnione.did.sdk.issuer.util.ValidationUtil;
 import org.omnione.did.base.db.domain.SubTransaction;
 import org.omnione.did.base.db.domain.Transaction;
 import org.omnione.did.common.util.crypto.BaseCryptoUtil;
@@ -27,6 +30,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Objects;
 
 @Slf4j
 public abstract class AbstractPersistentIssueVcService implements IssueService {
@@ -259,6 +263,26 @@ public abstract class AbstractPersistentIssueVcService implements IssueService {
                     SubTransactionType.GENERATE_ISSUE_PROFILE);
 
             SdkVcProfile vcProfile = springIssueDataProvider.findVcProfileByTransactionId(transaction.getId());
+            DidAuth didAuth = request.getDidAuth();
+            if (didAuth == null || didAuth.getDid() == null || didAuth.getDid().isBlank()
+                    || didAuth.getProof() == null) {
+                throw new IssuerSdkException(IssuerSdkErrorCode.HOLDER_INVALID);
+            }
+            if (didAuth.getAuthNonce() == null
+                    || !Objects.equals(didAuth.getAuthNonce(), vcProfile.getNonce())) {
+                throw new IssuerSdkException(IssuerSdkErrorCode.ISSUER_NONCE_INVALID);
+            }
+            DidDocument holderDidDoc = storageService.findDidDoc(didAuth.getDid());
+            Proof proof = didAuth.getProof();
+            try {
+                ValidationUtil.verifySign(didAuth, holderDidDoc);
+            } finally {
+                // verifySign replaces the proof while preparing signed content.
+                // The SDK verifies the same request again during issuance.
+                didAuth.setProof(proof);
+            }
+            // The SDK persists the holder DID only after the server resolves the user.
+            vcProfile.setDid(didAuth.getDid());
             SdkIssueProfile issueProfile = springIssueDataProvider
                     .findIssueProfileById(transaction.getIssueProfileId());
             UserInfoDto user = findUserByVcProfileAndVcSchemaId(vcProfile, issueProfile);

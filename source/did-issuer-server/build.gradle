@@ -192,6 +192,18 @@ tasks.register('testIssueServiceTest', Test) {
     }
 }
 
+tasks.register('proxyUserIssueTest', Test) {
+    group = 'verification'
+    description = 'Checks that proxy issuance resolves the user from the authenticated DID.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.UserInitIssueServiceTest'
+    }
+}
+
 tasks.register('credentialNonceRevocationFlowTest', Test) {
     group = 'verification'
     description = 'Runs the c_nonce issuance and signed credential revocation flow test.'

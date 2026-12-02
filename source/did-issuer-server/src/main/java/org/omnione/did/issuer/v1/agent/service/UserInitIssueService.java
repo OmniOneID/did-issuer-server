@@ -43,6 +43,9 @@ public class UserInitIssueService extends AbstractPersistentIssueVcService {
 
     @Override
     protected UserInfoDto findUserByVcProfileAndVcSchemaId(SdkVcProfile vcProfile, SdkIssueProfile issueProfile) {
+        if (vcProfile.getDid() == null || vcProfile.getDid().isBlank()) {
+            throw new OpenDidException(ErrorCode.HOLDER_NOT_FOUND);
+        }
         User user = userQueryService.findByDidAndVcSchemaId(vcProfile.getDid(), issueProfile.getVcSchemaId())
                 .orElseThrow(() -> new OpenDidException(ErrorCode.HOLDER_NOT_FOUND));
 
