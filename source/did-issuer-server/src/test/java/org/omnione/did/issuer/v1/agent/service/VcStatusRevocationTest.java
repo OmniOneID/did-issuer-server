@@ -16,9 +16,12 @@ import org.omnione.did.sdk.issuer.model.data.ReqRevokeVc;
 import org.omnione.did.sdk.issuer.model.domain.SdkTransaction;
 import org.omnione.did.sdk.issuer.model.dto.RevokeVcReqDto;
 import org.omnione.did.sdk.issuer.model.dto.RevokeVcResDto;
+import org.omnione.did.sdk.issuer.model.dto.UpdateVcStatusReqDto;
+import org.omnione.did.sdk.issuer.model.dto.UpdateVcStatusResDto;
 import org.omnione.did.sdk.issuer.protocol.vc.VcStatusProtocol;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -70,5 +73,55 @@ class VcStatusRevocationTest {
 
         assertThatThrownBy(() -> service.revokeVc(request)).isInstanceOf(IssuerSdkException.class);
         verify(transactionService, never()).insertSubTransaction(any());
+    }
+
+    @Test
+    void adminRevocationUpdatesMetadataAfterIssuerStatus() {
+        UpdateVcStatusReqDto statusRequest = UpdateVcStatusReqDto.builder()
+                .vcId("vc-123").vcStatus(VcStatus.REVOKED).build();
+        UpdateVcStatusResDto response = UpdateVcStatusResDto.builder().build();
+        when(protocol.updateVcStatus(statusRequest)).thenReturn(response);
+
+        assertThat(service.updateVcStatus(statusRequest)).isSameAs(response);
+
+        InOrder order = inOrder(protocol, storageProvider);
+        order.verify(protocol).updateVcStatus(statusRequest);
+        order.verify(storageProvider).updateVcStatus("vc-123", VcStatus.REVOKED);
+    }
+
+    @Test
+    void adminRevocationFailsWhenMetadataUpdateFails() {
+        UpdateVcStatusReqDto statusRequest = UpdateVcStatusReqDto.builder()
+                .vcId("vc-123").vcStatus(VcStatus.REVOKED).build();
+        when(protocol.updateVcStatus(statusRequest)).thenReturn(UpdateVcStatusResDto.builder().build());
+        doThrow(new IllegalStateException("metadata unavailable"))
+                .when(storageProvider).updateVcStatus("vc-123", VcStatus.REVOKED);
+
+        assertThatThrownBy(() -> service.updateVcStatus(statusRequest))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void adminInactivationUpdatesMetadata() {
+        UpdateVcStatusReqDto statusRequest = UpdateVcStatusReqDto.builder()
+                .vcId("vc-123").vcStatus(VcStatus.INACTIVE).build();
+        when(protocol.updateVcStatus(statusRequest)).thenReturn(UpdateVcStatusResDto.builder().build());
+
+        service.updateVcStatus(statusRequest);
+
+        InOrder order = inOrder(protocol, storageProvider);
+        order.verify(protocol).updateVcStatus(statusRequest);
+        order.verify(storageProvider).updateVcStatus("vc-123", VcStatus.INACTIVE);
+    }
+
+    @Test
+    void adminReactivationUpdatesMetadata() {
+        UpdateVcStatusReqDto statusRequest = UpdateVcStatusReqDto.builder()
+                .vcId("vc-123").vcStatus(VcStatus.ACTIVE).build();
+        when(protocol.updateVcStatus(statusRequest)).thenReturn(UpdateVcStatusResDto.builder().build());
+
+        service.updateVcStatus(statusRequest);
+
+        verify(storageProvider).updateVcStatus("vc-123", VcStatus.ACTIVE);
     }
 }

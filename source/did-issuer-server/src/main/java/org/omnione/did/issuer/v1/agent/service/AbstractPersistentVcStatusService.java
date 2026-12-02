@@ -144,6 +144,9 @@ public abstract class AbstractPersistentVcStatusService implements VcStatusServi
 
     @Override
     public UpdateVcStatusResDto updateVcStatus(UpdateVcStatusReqDto request) {
-        return vcStatusProtocol.updateVcStatus(request);
+        UpdateVcStatusResDto response = vcStatusProtocol.updateVcStatus(request);
+        storageProvider.updateVcStatus(request.getVcId(), request.getVcStatus());
+        log.info("Updated VC metadata status to {} for vcId={}", request.getVcStatus(), request.getVcId());
+        return response;
     }
 }
