@@ -54,7 +54,7 @@ export default function IssuerManagementPage() {
   })), []);
 
   if (serverStatus !== 'ACTIVATE') {
-    return <Navigate to="/issuer-management" replace />;
+    return <Navigate to="/issuer-registration" replace />;
   }
 
   return (

@@ -331,9 +331,9 @@ export default function CredentialConfigDetailPage() {
                             label={typeKey(format) === 'doctype' ? 'Document type (doctype)' : 'Credential type (vct)'}
                             required size="small" sx={{ width: { xs: '100%', sm: '60%' } }} value={metadata?.[typeKey(format)] ?? ''}
                             disabled={!metadata}
-                            placeholder={typeKey(format) === 'doctype' ? 'e.g. eu.europa.ec.eudi.pid.1' : 'e.g. urn:eudi:pid:1'}
+                            placeholder={typeKey(format) === 'doctype' ? 'e.g. org.omnione.opendid.doc' : 'e.g. org.omnione.opendid.vc'}
                             onChange={e => changeMetadata(draft => { draft[typeKey(format)] = e.target.value; })}
-                            helperText={typeKey(format) === 'doctype' ? 'Example: eu.europa.ec.eudi.pid.1. Use the exact mdoc document type.' : 'Example: urn:eudi:pid:1. Use the exact SD-JWT VC type identifier.'}
+                            helperText={typeKey(format) === 'doctype' ? 'Example: org.omnione.opendid.doc. Use the exact mdoc document type.' : 'Example: org.omnione.opendid.vc. Use the exact SD-JWT VC type identifier.'}
                         />
                         <TextField
                             label="Display name" size="small" sx={{ width: { xs: '100%', sm: '60%' } }}
@@ -354,10 +354,10 @@ export default function CredentialConfigDetailPage() {
                         <TextField
                             label="Scope (optional)" size="small" sx={{ width: { xs: '100%', sm: '60%' } }} value={metadata?.scope ?? ''}
                             disabled={!metadata}
-                            placeholder={typeKey(format) === 'doctype' ? 'e.g. eu.europa.ec.eudi.pid_mdoc' : 'e.g. eu.europa.ec.eudi.pid_vc_sd_jwt'}
+                            placeholder={typeKey(format) === 'doctype' ? 'e.g. org.omnione.opendid.mdoc' : 'e.g. org.omnione.opendid.vc'}
                             helperText={typeKey(format) === 'doctype'
-                                ? 'Example: eu.europa.ec.eudi.pid_mdoc. Leave blank when scope is not used.'
-                                : 'Example: eu.europa.ec.eudi.pid_vc_sd_jwt. Leave blank when scope is not used.'}
+                                ? 'Example: org.omnione.opendid.mdoc. Leave blank when scope is not used.'
+                                : 'Example: org.omnione.opendid.vc. Leave blank when scope is not used.'}
                             onChange={e => changeMetadata(draft => {
                                 if (e.target.value) draft.scope = e.target.value;
                                 else delete draft.scope;
@@ -418,7 +418,7 @@ export default function CredentialConfigDetailPage() {
 
                     <SectionTitle>Claims</SectionTitle>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                        Example path: given_name, or eu.europa.ec.eudi.pid.1 / given_name for mdoc. Label: Given Name(s). Value type: string. Check Required for claims always included.
+                        Example path: given_name, or org.omnione.opendid.doc / given_name for mdoc. Label: Given Name(s). Value type: string. Check Required for claims always included.
                     </Typography>
                     <Button variant="contained" startIcon={<AddCircleOutlineIcon />} disabled={!metadata} sx={{ mt: 2, mb: 2 }}
                         onClick={() => changeMetadata(draft => {
@@ -442,7 +442,7 @@ export default function CredentialConfigDetailPage() {
                         <TableRow key={index}>
                             <TableCell sx={{ verticalAlign: 'top' }}><TextField size="small" fullWidth
                                 value={Array.isArray(claim.path) ? claim.path.join(' / ') : ''}
-                                placeholder={typeKey(format) === 'doctype' ? 'e.g. eu.europa.ec.eudi.pid.1 / given_name' : 'e.g. given_name'}
+                                placeholder={typeKey(format) === 'doctype' ? 'e.g. org.omnione.opendid.doc / given_name' : 'e.g. given_name'}
                                 onChange={e => changeClaim(index, item => { item.path = e.target.value.split('/').map(part => part.trim()); })} /></TableCell>
                             <TableCell sx={{ verticalAlign: 'top' }}><TextField size="small" fullWidth
                                 value={claim.display?.[0]?.name ?? ''}

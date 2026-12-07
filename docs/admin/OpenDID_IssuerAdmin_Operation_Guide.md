@@ -433,18 +433,18 @@ This screen displays, registers, updates, and deletes credential configurations 
 
 #### ▸ Credential Configuration Registration
 
-<img src="./images/3-3-2-2.oid4vci-credential-config-registration.jpg" width="700" alt="Credential configuration registration, upper section"/>
+<img src="./images/oid4vci-config-register-opendid-top.jpg" width="700" alt="Credential configuration registration, upper section"/>
 
-<img src="./images/3-3-2-2b.oid4vci-credential-config-registration-metadata.jpg" width="700" alt="Credential metadata and claims fields"/>
+<img src="./images/oid4vci-config-register-opendid-bottom.jpg" width="700" alt="Credential metadata and claims fields"/>
 
-> `ExamplePID` and the claim values in these screenshots illustrate form entry; they were not registered.
+> The registration screens above are empty forms. `CaptureMdocPID` in the detail screens below is saved in the capture database with doctype `org.omnione.opendid.doc`.
 
 | Item | Description |
 | ---- | ----------- |
 | **Configuration ID** | Unique identifier of the configuration. It can be entered only when registering. Example: `StudentID`. |
 | **Format** | Select `mso_mdoc-did` or `dc+sd-jwt-did`. The default is `mso_mdoc-did`. The published metadata `format` follows this selection. |
 | **Identifiers (SDK)** | Values the SDK uses to identify the credential. Use `ADD` to enter multiple values; at least one is needed to save. Examples: `mDocPID`, `StudentId`. |
-| **Document type (doctype) / Credential type (vct)** | Required field shown according to the selected format. Enter the exact type of the credential to be issued. Examples: `eu.europa.ec.eudi.pid.1`, `urn:eudi:pid:1`. |
+| **Document type (doctype) / Credential type (vct)** | Required field shown according to the selected format. Enter the exact type of the credential to be issued. doctype example: `org.omnione.opendid.doc`; vct example: `org.omnione.opendid.vc`. |
 | **Display name** | Credential name shown to wallet users. Example: `PID (MSO Mdoc)`. |
 | **Scope (optional)** | Scope used to request this credential. Leave it blank when scope is not used. |
 | **Cryptographic binding methods** | Select one or more of `jwk` and `cose_key`. For another method, select **Other — add a method**, enter its value, and click `ADD`. |
@@ -462,9 +462,9 @@ Binding method selection and adding another method:
 
 #### ▸ Credential Configuration Detail / Update
 
-<img src="./images/3-3-2-3.oid4vci-credential-config-detail.jpg" width="700" alt="Credential configuration detail, upper section"/>
+<img src="./images/oid4vci-config-detail-opendid-top.jpg" width="700" alt="Credential configuration detail, upper section"/>
 
-<img src="./images/3-3-2-3b.oid4vci-credential-config-detail-claims.jpg" width="700" alt="Claims and save controls in the credential configuration detail"/>
+<img src="./images/oid4vci-config-detail-opendid-bottom.jpg" width="700" alt="Claims and save controls in the credential configuration detail"/>
 
 - Click an ID in the list, or select a row and click `UPDATE`, to open the detail screen.
 - The Configuration ID cannot be changed. Edit the Format, Identifiers, Credential Metadata, and Claims, then click `SAVE`.

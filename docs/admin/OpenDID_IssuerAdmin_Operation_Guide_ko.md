@@ -431,18 +431,18 @@ OID4VCI로 발급할 Credential의 Configuration을 조회하고 등록·수정�
 
 #### ▸ Credential Configuration 등록
 
-<img src="./images/3-3-2-2.oid4vci-credential-config-registration.jpg" width="700" alt="Credential Configuration 등록 화면 상단"/>
+<img src="./images/oid4vci-config-register-opendid-top.jpg" width="700" alt="Credential Configuration 등록 화면 상단"/>
 
-<img src="./images/3-3-2-2b.oid4vci-credential-config-registration-metadata.jpg" width="700" alt="Credential Metadata 및 Claims 입력 화면"/>
+<img src="./images/oid4vci-config-register-opendid-bottom.jpg" width="700" alt="Credential Metadata 및 Claims 입력 화면"/>
 
-> 화면의 `ExamplePID`와 Claim 값은 입력 방법을 보여 주기 위한 예시이며 등록되지 않았습니다.
+> 위 등록 화면은 입력 전 상태입니다. 아래 상세 화면의 `CaptureMdocPID`는 캡처용 DB에 저장된 설정이며 doctype은 `org.omnione.opendid.doc`입니다.
 
 | 항목 | 설명 |
 | ---- | ---- |
 | **Configuration ID** | Configuration의 고유 식별자입니다. 등록 시에만 입력할 수 있습니다. 예: `StudentID` |
 | **Format** | `mso_mdoc-did` 또는 `dc+sd-jwt-did`를 선택합니다. 기본값은 `mso_mdoc-did`입니다. 선택한 형식에 맞춰 공개 Metadata의 `format`이 설정됩니다. |
 | **Identifiers (SDK)** | SDK가 Credential을 식별할 때 사용하는 값입니다. `ADD`로 여러 개를 입력하며, 저장하려면 하나 이상 필요합니다. 예: `mDocPID`, `StudentId` |
-| **Document type (doctype) / Credential type (vct)** | 선택한 Format에 따라 표시되는 필수 항목입니다. 실제 발급할 Credential의 유형을 정확히 입력합니다. 예: `eu.europa.ec.eudi.pid.1`, `urn:eudi:pid:1` |
+| **Document type (doctype) / Credential type (vct)** | 선택한 Format에 따라 표시되는 필수 항목입니다. 실제 발급할 Credential의 유형을 정확히 입력합니다. doctype 예: `org.omnione.opendid.doc`, vct 예: `org.omnione.opendid.vc` |
 | **Display name** | Wallet에 표시할 Credential 이름입니다. 예: `PID (MSO Mdoc)` |
 | **Scope (optional)** | 해당 Credential을 scope로 요청할 때 사용하는 값입니다. 사용하지 않으면 비워 둡니다. |
 | **Cryptographic binding methods** | `jwk`, `cose_key`를 여러 개 선택할 수 있습니다. 목록에 없는 방식은 **Other — add a method**를 선택하고 값을 입력한 뒤 `ADD`를 누릅니다. |
@@ -460,9 +460,9 @@ OID4VCI로 발급할 Credential의 Configuration을 조회하고 등록·수정�
 
 #### ▸ Credential Configuration 상세 / 수정
 
-<img src="./images/3-3-2-3.oid4vci-credential-config-detail.jpg" width="700" alt="Credential Configuration 상세 화면 상단"/>
+<img src="./images/oid4vci-config-detail-opendid-top.jpg" width="700" alt="Credential Configuration 상세 화면 상단"/>
 
-<img src="./images/3-3-2-3b.oid4vci-credential-config-detail-claims.jpg" width="700" alt="Credential Configuration 상세 화면의 Claims 및 저장 버튼"/>
+<img src="./images/oid4vci-config-detail-opendid-bottom.jpg" width="700" alt="Credential Configuration 상세 화면의 Claims 및 저장 버튼"/>
 
 - 목록에서 ID를 클릭하거나 행을 선택한 뒤 `UPDATE` 버튼을 클릭하면 상세 화면으로 이동합니다.
 - Configuration ID는 수정할 수 없습니다. Format, Identifiers, Credential Metadata와 Claims를 수정한 뒤 `SAVE` 버튼으로 저장합니다.

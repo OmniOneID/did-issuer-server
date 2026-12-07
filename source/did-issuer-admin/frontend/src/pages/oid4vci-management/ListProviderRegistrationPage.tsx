@@ -117,7 +117,7 @@ export default function ListProviderRegistrationPage() {
     return (
         <>
             <FullscreenLoader open={loading} />
-            <Paper sx={{ width: '100%', maxWidth: 1120, mx: 'auto', mt: 1, p: 3 }}>
+            <Paper sx={{ width: 'min(560px, calc(100vw - 64px))', mx: 'auto', mt: 1, p: 3 }}>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                     <Typography fontSize={24} fontWeight={700}>List Provider Registration</Typography>
                     {registration?.status && (
