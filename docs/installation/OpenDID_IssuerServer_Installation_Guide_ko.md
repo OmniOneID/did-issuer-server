@@ -190,9 +190,9 @@ cd did-issuer-server
 서버는 `source/did-issuer-server/libs/`의 빌드된 Issuer SDK JAR을 사용합니다. SDK를 갱신할 때는 `did-issuer-sdk-server`를 별도로 빌드한 뒤 JAR을 복사합니다.
 
 ```bash
-cd ../did-issuer-sdk-server/source/did-issuer-sdk
+cd ../did-issuer-sdk-server/source/did-issuer-sdk-server
 ./gradlew clean build
-cp build/libs/did-issuer-sdk-3.0.0.jar ../../../did-issuer-server/source/did-issuer-server/libs/
+cp build/libs/did-issuer-sdk-server-3.0.0.jar ../../../did-issuer-server/source/did-issuer-server/libs/
 ```
 
 `did-common-sdk-server-3.0.0.jar`을 포함한 OpenDID 의존 JAR도 서버의 `libs/`에 유지합니다.
@@ -243,7 +243,7 @@ did-issuer-server
             └── did-oid4vc-formatter-sdk-server-3.0.0.jar
             └── did-sd-jwt-vc-sdk-server-3.0.0.jar
             └── did-mso-mdoc-sdk-server-3.0.0.jar
-            └── opendid-vc-sdk-1.0.0.jar
+            └── opendid-vc-sdk-server-1.0.0.jar
         ├── metadata
             └── issuer_meta.json
         ├── sample

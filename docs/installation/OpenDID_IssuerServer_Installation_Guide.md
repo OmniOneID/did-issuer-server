@@ -189,9 +189,9 @@ cd did-issuer-server
 The server builds from the prebuilt Issuer SDK JAR in `source/did-issuer-server/libs/`. To update the SDK, build `did-issuer-sdk-server` separately and copy its JAR into the server repository:
 
 ```bash
-cd ../did-issuer-sdk-server/source/did-issuer-sdk
+cd ../did-issuer-sdk-server/source/did-issuer-sdk-server
 ./gradlew clean build
-cp build/libs/did-issuer-sdk-3.0.0.jar ../../../did-issuer-server/source/did-issuer-server/libs/
+cp build/libs/did-issuer-sdk-server-3.0.0.jar ../../../did-issuer-server/source/did-issuer-server/libs/
 ```
 
 Keep the OpenDID dependency JARs, including `did-common-sdk-server-3.0.0.jar`, in the server's `libs/` directory.
@@ -242,7 +242,7 @@ did-issuer-server
            └── did-oid4vc-formatter-sdk-server-3.0.0.jar
            └── did-sd-jwt-vc-sdk-server-3.0.0.jar
            └── did-mso-mdoc-sdk-server-3.0.0.jar
-           └── opendid-vc-sdk-1.0.0.jar
+           └── opendid-vc-sdk-server-1.0.0.jar
        ├── metadata
            └── issuer_meta.json
        ├── sample
