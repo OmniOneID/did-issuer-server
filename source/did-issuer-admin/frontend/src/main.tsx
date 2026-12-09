@@ -41,6 +41,17 @@ import ZkpCredentialSchemaRegistrationPage from './pages/zkp-management/credenti
 import CredentialSchemaDetailPage from './pages/zkp-management/credential-schema-management/CredentialSchemaDetailPage';
 import CredentialDefinitionRegistrationPage from './pages/zkp-management/credential-definition-management/CredentialDefinitionRegistrationPage';
 import CredentialDefinitionDetailPage from './pages/zkp-management/credential-definition-management/CredentialDefinitionDetailPage';
+import ServerConfigurationPage from './pages/server-configuration/ServerConfigurationPage';
+import PasswordPolicyManagementPage from './pages/admins/password-policy/PasswordPolicyManagementPage';
+import ApiLogManagementPage from './pages/log/ApiLogManagementPage';
+import AuditApiLogManagementPage from './pages/log/AuditApiLogManagementPage';
+import Oid4vciMetadataPage from './pages/oid4vci-management/Oid4vciMetadataPage';
+import CredentialConfigPage from './pages/oid4vci-management/CredentialConfigPage';
+import CredentialConfigDetailPage from './pages/oid4vci-management/CredentialConfigDetailPage';
+import Oid4vciPropertyPage from './pages/oid4vci-management/Oid4vciPropertyPage';
+import ListProviderRegistrationPage from './pages/oid4vci-management/ListProviderRegistrationPage';
+import Oid4vciIssuedCredentialPage from './pages/issued-credentials/Oid4vciIssuedCredentialPage';
+import Oid4vciIssuedCredentialDetailPage from './pages/issued-credentials/Oid4vciIssuedCredentialDetailPage';
 
 const router = createBrowserRouter([
   {
@@ -61,6 +72,57 @@ const router = createBrowserRouter([
           {
             path: '/issuer-management',
             Component: IssuerManagementPage,
+          },
+          // OID4VCI Management
+          {
+            path: '/oid4vci-management/metadata',
+            Component: Oid4vciMetadataPage,
+          },
+          {
+            path: '/oid4vci-management/credential-config',
+            Component: CredentialConfigPage,
+          },
+          {
+            path: '/oid4vci-management/credential-config/registration',
+            Component: CredentialConfigDetailPage,
+          },
+          {
+            path: '/oid4vci-management/credential-config/:id',
+            Component: CredentialConfigDetailPage,
+          },
+          {
+            path: '/oid4vci-management/property',
+            Component: Oid4vciPropertyPage,
+          },
+          {
+            path: '/oid4vci-management/list-provider-registration',
+            Component: ListProviderRegistrationPage,
+          },
+          // OpenDID menu aliases. Existing routes are retained for bookmarked URLs
+          // and for links within the current management pages.
+          {
+            path: '/opendid/vc/namespaces',
+            Component: NamespaceManagementPage,
+          },
+          {
+            path: '/opendid/vc/vc-schemas',
+            Component: VcSchemaManagementPage,
+          },
+          {
+            path: '/opendid/vc/issuance-profiles',
+            Component: IssueProfileManagementPage,
+          },
+          {
+            path: '/opendid/zkp/namespaces',
+            Component: ZkpNamespaceManagementPage,
+          },
+          {
+            path: '/opendid/zkp/credential-schemas',
+            Component: CredentialSchemaManagementPage,
+          },
+          {
+            path: '/opendid/zkp/credential-definitions',
+            Component: CredentialDefinitionManagementPage,
           },
           // Namespace
           {
@@ -147,17 +209,55 @@ const router = createBrowserRouter([
             Component: IssuedVcManagementPage,
           },
           {
-            path: '/admin-management/admin-registration',
+            path: '/issued-credentials/opendid',
+            Component: IssuedVcManagementPage,
+          },
+          {
+            path: '/issued-credentials/opendid/:id',
+            Component: IssuedVcDetailPage,
+          },
+          {
+            path: '/issued-credentials/oid4vci',
+            Component: Oid4vciIssuedCredentialPage,
+          },
+          {
+            path: '/issued-credentials/oid4vci/:id',
+            Component: Oid4vciIssuedCredentialDetailPage,
+          },
+          {
+            path: 'admins/admin-management/admin-registration',
             Component: AdminRegisterPage,
           },
           {
-            path: '/admin-management/:id',
+            path: 'admins/admin-management/:id',
             Component: AdminDetailPage,
+          },
+
+          // server configuration
+          {
+            path: '/server-configuration',
+            Component: ServerConfigurationPage,
           },
 
           // admin management
           {
-            path: '/admin-management',
+            path: 'admins/admin-management',
+            Component: AdminManagementPage,
+          },
+          {
+            path: 'admins/password-policy',
+            Component: PasswordPolicyManagementPage,
+          },
+          {
+            path: '/logs/api',
+            Component: ApiLogManagementPage,
+          },
+          {
+            path: '/logs/audit',
+            Component: AuditApiLogManagementPage,
+          },
+          {
+            path: 'admins',
             Component: AdminManagementPage,
           },
 
@@ -229,6 +329,10 @@ const router = createBrowserRouter([
       },
       {
         path: '/sign-in',
+        Component: SignInPage,
+      },
+      {
+        path: '/login',
         Component: SignInPage,
       },
       {

@@ -19,11 +19,12 @@ import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import org.omnione.did.base.db.domain.QZkpCredentialDefinition;
+import org.omnione.did.base.db.domain.QZkpSchema;
 import org.omnione.did.base.db.domain.ZkpCredentialDefinition;
-import org.omnione.did.base.db.domain.ZkpSchema;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -69,7 +70,7 @@ public class ZkpCredentialDefinitionRepositoryAdminImpl implements ZkpCredential
         if (searchKey != null && searchValue != null && !searchValue.isEmpty()) {
             switch (searchKey) {
                 case "definitionId":
-                    predicate = predicate.and(qZkpCredentialDefinition.definitionId.eq(searchValue));
+                    predicate = predicate.and(qZkpCredentialDefinition.definitionId.containsIgnoreCase(searchValue));
                     break;
                 case "schemaId":
                     predicate = predicate.and(qZkpCredentialDefinition.schemaId.eq(searchValue));
@@ -79,6 +80,13 @@ public class ZkpCredentialDefinitionRepositoryAdminImpl implements ZkpCredential
                     break;
                 case "tag":
                     predicate = predicate.and(qZkpCredentialDefinition.tag.eq(searchValue));
+                    break;
+                case "schemaName":
+                    QZkpSchema zkpSchema = QZkpSchema.zkpSchema;
+                    predicate = predicate.and(qZkpCredentialDefinition.schemaId.in(
+                            JPAExpressions.select(zkpSchema.schemaId)
+                                    .from(zkpSchema)
+                                    .where(zkpSchema.name.containsIgnoreCase(searchValue))));
                     break;
                 default:
                     predicate = predicate.and(Expressions.FALSE);

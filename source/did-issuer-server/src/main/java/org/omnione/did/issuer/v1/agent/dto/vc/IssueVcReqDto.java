@@ -18,7 +18,7 @@ package org.omnione.did.issuer.v1.agent.dto.vc;
 
 import org.omnione.did.base.datamodel.data.AccE2e;
 import lombok.*;
-
+import org.omnione.did.base.datamodel.data.DidAuth;
 
 
 /**
@@ -32,5 +32,6 @@ public class IssueVcReqDto {
     private String txId;
     private AccE2e accE2e;
     private String encReqVc;
+    private DidAuth didAuth;
 
 }
