@@ -18,8 +18,8 @@ puppeteer:
 Open DID Issuer Server Installation Guide
 ==
 
-- Date: 2025-05-29
-- Version: v2.0.0
+- Date: 2026-10-21
+- Version: v3.0.0
 
 목차
 ==
@@ -61,20 +61,23 @@ Open DID Issuer Server Installation Guide
   - [5.1. application.yml](#51-applicationyml)
     - [5.1.1. Spring 기본 설정](#511-spring-기본-설정)
     - [5.1.2. 서버 설정](#512-서버-설정)
+    - [5.1.3. 외부 서비스 연동 설정](#513-외부-서비스-연동-설정)
   - [5.2. application-logging.yml](#52-application-loggingyml)
     - [5.2.1. 로깅 설정](#521-로깅-설정)
-  - [5.3. database.yml](#53-databaseyml)
+  - [5.3. application-database.yml](#53-application-databaseyml)
     - [5.3.1. Spring Liquibase 설정](#531-spring-liquibase-설정)
     - [5.3.2. 데이터소스 설정](#532-데이터소스-설정)
     - [5.3.3. JPA 설정](#533-jpa-설정)
-  - [5.4. wallet.yml](#54-walletyml)
+  - [5.4. application-wallet.yml](#54-application-walletyml)
     - [5.4.1. 월렛 설정](#541-월렛-설정)
-  - [5.5. blockchain.yml](#55-blockchainyml)
+  - [5.5. application-blockchain.yml](#55-application-blockchainyml)
   - [5.5.1. Blockchain 설정](#551-blockchain-설정)
   - [5.6. blockchain.properties](#56-blockchainproperties)
     - [5.6.1. 블록체인 연동 설정](#561-블록체인-연동-설정)
       - [EVM Network Configuration](#evm-network-configuration)
       - [EVM Contract Configuration](#evm-contract-configuration)
+  - [5.7. application-issuer.yml](#57-application-issueryml)
+  - [5.8. application-lss.yml](#58-application-lssyml)
 - [6. 프로파일 설정 및 사용](#6-프로파일-설정-및-사용)
   - [6.1. 프로파일 개요 (`sample`, `dev`)](#61-프로파일-개요-sample-dev)
     - [6.1.1. `sample` 프로파일](#611-sample-프로파일)
@@ -116,7 +119,7 @@ Issuer 서버는 Open DID 시스템 내에서 VC(Verifiable Credential) Schema �
 
 ## 1.3. 시스템 요구 사항
 - **Java 21** 이상
-- **Gradle 7.0** 이상
+- **Gradle 8.8** (포함된 Wrapper 버전)
 - **Docker** 및 **Docker Compose** (Docker 사용 시)
 - 최소 **2GB RAM** 및 **10GB 디스크 공간**
 
@@ -151,6 +154,8 @@ Issuer 서버를 구동하려면 데이터베이스 설치가 필요하며, Open
 ## 2.3. Node.js 설치
 React 기반의 Issuer Admin Console을 실행하려면 `Node.js`와 `npm`이 필요합니다.
 
+Gradle Frontend Task는 Node.js **22.9.0**을 사용하도록 설정돼 있습니다.
+
 npm(Node Package Manager)은 프론트엔드 개발에 필요한 의존성들을 설치하고 관리하는 데 사용됩니다.
 
 설치가 완료되면 다음 명령어로 정상적으로 설치되었는지 확인할 수 있습니다:
@@ -182,6 +187,16 @@ git clone https://github.com/OmniOneID/did-issuer-server.git
 cd did-issuer-server
 ```
 
+서버는 `source/did-issuer-server/libs/`의 빌드된 Issuer SDK JAR을 사용합니다. SDK를 갱신할 때는 `did-issuer-sdk-server`를 별도로 빌드한 뒤 JAR을 복사합니다.
+
+```bash
+cd ../did-issuer-sdk-server/source/did-issuer-sdk-server
+./gradlew clean build
+cp build/libs/did-issuer-sdk-server-3.0.0.jar ../../../did-issuer-server/source/did-issuer-server/libs/
+```
+
+`did-common-sdk-server-3.0.0.jar`을 포함한 OpenDID 의존 JAR도 서버의 `libs/`에 유지합니다.
+
 > **참고 링크**
 > - [Git Clone 가이드](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
 
@@ -202,25 +217,35 @@ did-issuer-server
 ├── RELEASE-PROCESS.md
 ├── SECURITY.md
 ├── docs
+│   ├── admin
+│       └── OpenDID_IssuerAdmin_Operation_Guide.md
 │   ├── api
 │       └── Issuer_API.md
 │   ├── errorCode
 │       └── Issuer_ErrorCode.md
 │   ├── installation
-│       └── OpenDID_IssuerServer_InstallationAndOperation_Guide.md
+│       └── OpenDID_IssuerServer_Installation_Guide.md
 │   └── db
 │       └── OpenDID_TableDefinition_Issuer.md
 └── source
     └── did-issuer-server
         ├── gradle
         ├── libs
-            └── did-sdk-common-2.0.0.jar
+            └── did-common-sdk-server-3.0.0.jar
             └── did-blockchain-sdk-server-2.0.0.jar
             └── did-core-sdk-server-2.0.0.jar
-            └── did-crypto-sdk-server-2.0.0.jar
-            └── did-datamodel-server-2.0.0.jar
+            └── did-crypto-sdk-server-3.0.0.jar
+            └── did-datamodel-sdk-server-2.0.0.jar
             └── did-wallet-sdk-server-2.0.0.jar
             └── did-zkp-sdk-server-2.0.0.jar
+            └── did-oid4vci-sdk-server-3.0.0.jar
+            └── did-oid4vc-authorization-sdk-server-3.0.0.jar
+            └── did-oid4vc-formatter-sdk-server-3.0.0.jar
+            └── did-sd-jwt-vc-sdk-server-3.0.0.jar
+            └── did-mso-mdoc-sdk-server-3.0.0.jar
+            └── opendid-vc-sdk-server-1.0.0.jar
+        ├── metadata
+            └── issuer_meta.json
         ├── sample
         └── src
         └── build.gradle
@@ -239,6 +264,7 @@ did-issuer-server
 | RELEASE-PROCESS.md      | 새로운 버전을 릴리스하는 절차            |
 | SECURITY.md             | 보안 정책 및 취약성 보고 방법            |
 | docs                    | 문서                                     |
+| ┖ admin                 | Admin 콘솔 운영 가이드                   |
 | ┖ api                   | API 가이드 문서                          |
 | ┖ errorCode             | 오류 코드 및 문제 해결 가이드            |
 | ┖ installation          | 설치 및 설정 가이드                      |
@@ -246,6 +272,7 @@ did-issuer-server
 | source/did-issuer-server| Issuer 서버 소스 코드 및 빌드 파일 |
 | ┖ gradle                | Gradle 빌드 설정 및 스크립트             |
 | ┖ libs                  | 외부 라이브러리 및 의존성                |
+| ┖ metadata              | OID4VCI Issuer Metadata 초기 파일 (`issuer_meta.json`) |
 | ┖ sample                | 샘플 파일                                |
 | ┖ src                   | 주요 소스 코드 디렉토리                  |
 | ┖ build.gradle          | Gradle 빌드 설정 파일                    |
@@ -360,13 +387,22 @@ npm run dev
   > 참고: 프론트엔드 빌드가 필요 없는 경우(예: 백엔드만 테스트하거나 프론트엔드 결과물을 이미 포함하고 있는 경우)는 다음과 같이 옵션을 추가하여 프론트엔드 빌드를 생략할 수 있습니다. 
   > - `./gradlew clean build -DskipFrontendBuild=true`
 
+- 기본 `test` Task는 테스트 클래스를 제외하도록 설정되어 있습니다. OID4VCI 검증 테스트는 다음 Gradle Task(`verification` 그룹)로 실행할 수 있습니다.
+  ```shell
+    # c_nonce 발급 및 서명된 Credential 폐기 흐름 테스트
+    ./gradlew credentialNonceRevocationFlowTest -DskipFrontendBuild=true
+
+    # OID4VCI 발급 시 Holder DID Proof Key 해석 테스트
+    ./gradlew holderDidIssuanceProofTest -DskipFrontendBuild=true
+  ```
+
 
 - 빌드된 폴더로 이동하여 JAR 파일이 생성된 것을 확인합니다.
     ```shell
       cd build/libs
       ls
     ```
-- 이 명령어는 `did-issuer-server-2.0.0.jar` 파일을 생성합니다.
+- 이 명령어는 `did-issuer-server-3.0.0.jar` 파일을 생성합니다.
 
 <br/>
 
@@ -374,7 +410,7 @@ npm run dev
 빌드된 JAR 파일을 사용하여 서버를 구동합니다:
 
 ```bash
-java -jar did-issuer-server-2.0.0.jar
+java -jar did-issuer-server-3.0.0.jar
 ```
 
 > **주의**
@@ -422,14 +458,23 @@ Issuer 서버는 운영에 필요한 데이터를 데이터베이스에 저장�
     - 설정값 예시 및 설명:
       ```yaml
       profiles:
-        active: dev
+        active: sample
         group:
           dev:            
-            - databases   # 데이터베이스 관련 설정 (application-database.yml)
+            - database    # 데이터베이스 관련 설정 (application-database.yml)
             - wallet      # 월렛 관련 설정 (application-wallet.yml)
             - logging     # 로깅 설정 (application-logging.yml)
             - spring-docs # Swagger API 문서화 설정 (application-spring-docs.yml, 선택적)
             - blockchain  # Blockchain property 경로 설정 (application-blockchain.yml)
+            - issuer      # OID4VCI Issuer 설정 (application-issuer.yml)
+          sample:
+            - database-sample
+            - wallet
+            - logging
+            - spring-docs
+            - blockchain
+          lss:
+            - lss         # Ledger Service Server 설정 (application-lss.yml)
       ```
 
 * `spring.jackson`: 🔒 
@@ -446,6 +491,19 @@ Issuer 서버는 운영에 필요한 데이터를 데이터베이스에 저장�
     - 애플리케이션이 실행될 포트 번호입니다. Issuer 서버의 포트 설정의 기본값은 8091 입니다.
     - 값 : 8091
 
+### 5.1.3. 외부 서비스 연동 설정
+* `tas.url`:  
+    - TA 서버의 Base URL입니다. Issuer 등록 및 가입증명서(Certificate VC) 발급, TAS List API를 통한 VC Schema 등록에 사용됩니다.
+    - 예시: `http://127.0.0.1:8090`
+
+* `list.url`:  
+    - OID4VCI Credential Issuer 등록(`POST /list/api/v1/oid4vci/issuers`)에 사용하는 List Provider의 Base URL입니다.
+    - 예시: `http://127.0.0.1:8090`
+
+* `kyc.url`:  
+    - KYC 서버의 Base URL입니다. `PROXY` 발급 모드에서 Issuer 서버는 `{kyc.url}/api/v1/retrieve-pii`로 사용자 PII를 요청합니다.
+    - 예시: `http://127.0.0.1:8091`
+
 ## 5.2. application-logging.yml
 
 ### 5.2.1. 로깅 설정
@@ -453,14 +511,21 @@ Issuer 서버는 운영에 필요한 데이터를 데이터베이스에 저장�
     - 로그 레벨을 설정합니다.
     - 레벨을 debug 설정함으로써, 지정된 패키지에 대해 DEBUG 레벨 이상(INFO, WARN, ERROR, FATAL)의 모든 로그 메시지를 볼 수 있습니다.
 
+* `logging.file.name`: 
+    - 로그 파일 경로를 설정합니다.
+    - 예시: `./logs/server.log`
+
 전체 예시:
 ```yaml
 logging:
   level:
     org.omnione: debug
+
+  file:
+    name: ./logs/server.log
 ```
 
-## 5.3. database.yml
+## 5.3. application-database.yml
 
 ### 5.3.1. Spring Liquibase 설정 
 * `spring.liquibase.change-log`: 🔒 
@@ -514,7 +579,7 @@ logging:
     - 예시: `false`
 
 
-## 5.4. wallet.yml
+## 5.4. application-wallet.yml
 
 ### 5.4.1. 월렛 설정
 * `wallet.file-path`:  
@@ -525,7 +590,15 @@ logging:
     - 월렛 접근에 사용되는 비밀번호입니다. 월렛 파일의 접근시 사용되는 비밀번호입니다. 높은 보안이 요구되는 정보입니다.
     - 예시: `your_secure_wallet_password`
 
-## 5.5. blockchain.yml
+* `zkp-wallet.file-path`:  
+    - ZKP Credential 발급에 사용하는 ZKP 월렛 파일의 경로를 지정합니다. *반드시 절대경로로 입력해야합니다*
+    - 예시: `/path/to/your/issuer.zkp.wallet`
+
+* `zkp-wallet.password`:  
+    - ZKP 월렛 파일 접근에 사용되는 비밀번호입니다. 높은 보안이 요구되는 정보입니다.
+    - 예시: `your_secure_zkp_wallet_password`
+
+## 5.5. application-blockchain.yml
 ## 5.5.1. Blockchain 설정
  * `blockchain.file-path`:
     - [5.6. blockchain.properties](#56-blockchainproperties) 파일의 위치를 설정합니다.
@@ -571,6 +644,40 @@ logging:
   - 예시: 0x8f2a55949038a9610f50fb23b5883af3b4ecb3c3bb792cbcefbd1542c692be63
 
 <br/>
+
+## 5.7. application-issuer.yml
+
+`issuer` Profile은 OID4VCI 발급 기능을 설정하며 `dev` Profile Group에 포함됩니다.
+
+| Property | 설명 |
+|----------|------|
+| `issuer.server-ip` | Wallet이 접근할 수 있는 Issuer 서버의 IP 주소 또는 Host 이름. `issuer.base-url` 구성에 사용 (미설정 시 `127.0.0.1`) |
+| `issuer.server-port` | `issuer.base-url` 구성에 사용하는 Issuer 서버 Port (미설정 시 `8091`) |
+| `issuer.base-url` | Issuer 서버의 공개 URL (기본값: `http://${issuer.server-ip}:${issuer.server-port}`). Credential Offer URI, OID4VCI List Provider 등록, 아래 Authorization Server URL에 사용 |
+| `issuer.data-dir` | Metadata 및 관련 Data File의 기준 Directory (기본값: `.`) |
+| `issuer.metadata-file-path` | Issuer Metadata 초기 JSON 파일 (기본값: `metadata/issuer_meta.json`, 실행 Directory 기준). `server_config` 테이블에 `OID4VCI_METADATA` 항목이 없으면 이 파일을 읽어 DB에 저장하며, 파일이 없으면 서버에 포함된 기본값을 사용함. Admin Console에서 수정한 Metadata는 설정된 파일에도 반영됨 |
+| `issuer.wallet-file-name` | Issuer Wallet 경로. `wallet.file-path` 값을 참조 |
+| `issuer.sdk.config-source` | Credential Configuration 원본. 기본 설정은 `DB`(`credential_config` 테이블) 사용 |
+| `issuer.status-list.endpoint-enabled` | (선택) OID4VCI SDK가 제공하는 Status List Endpoint `GET /status-lists/{listId}` 활성화 여부 (기본값: `true`) |
+| `issuer.status-list.bootstrap.ttl-seconds` | 기본 설정 파일에 정의(`1800`)되어 있으나 현재 서버 및 SDK 코드에서는 읽지 않음. Status List Token TTL은 List별로 `t_oid4vc_status_list.ttl_seconds`(기본값: `300`)에 저장 |
+| `oid4vc.auth.issuer-url` | Authorization Server Issuer URL (기본값: `${issuer.base-url}`) |
+| `oid4vc.auth.clients.issuer-server.url` | Authorization Server Client 설정에서 사용하는 Issuer 서버 URL (기본값: `${issuer.base-url}`) |
+| `clients.auth-server.url` | Authorization Server Base URL (기본값: `${issuer.base-url}`) |
+| `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | Access Token 검증에 사용하는 JWKS Endpoint (기본값: `${clients.auth-server.url}/oauth2/jwks`) |
+
+> - 공개 주소는 `ISSUER_BASE_URL` 환경 변수로 설정하십시오 (예: `https://issuer.example.com`). 미설정 시 `ISSUER_SERVER_IP`와 `issuer.server-port`로 구성하며, IP의 기본값은 `127.0.0.1`입니다. Issuer URL을 등록하면 OID4VCI 기본 메타데이터에는 `/issuer`를 제외한 서버 주소가 사용됩니다. 관리자 화면에서 직접 설정한 주소는 유지됩니다.
+> - 새 DB의 OID4VCI Property는 별도 `oid4vci.auth-config-path` 파일이 없으면 기본 Client ID, 앱 Redirect URI, 기본 scope로 생성됩니다. 서버 URL은 DB에 `${issuer.base-url}` 참조로 저장해 주소 변경 시 현재 설정값을 사용합니다. Client Secret은 최초 구동 시 무작위로 생성하여 DB에 저장합니다. 기존 DB 값은 유지됩니다.
+> - Docker 이미지에는 초기 `metadata` Directory가 포함됩니다. 별도 Metadata 파일을 사용하려면 `{metadata_directory}:/app/metadata`로 Mount하십시오.
+
+## 5.8. application-lss.yml
+
+`lss` Profile은 블록체인 연동을 Ledger Service Server(LSS) 연동으로 대체합니다. `lss` Profile이 활성화되면 Issuer 서버는 블록체인 대신 LSS API(`{lss.url}/lss/api/v1`)를 통해 DID Document를 조회하고, VC Meta, VC Schema, ZKP Credential Schema/Definition을 등록 및 조회합니다. `dev` Profile과 함께 활성화합니다(예: `--spring.profiles.active=dev,lss`).
+
+| Property | 설명 |
+|----------|------|
+| `lss.url` | Ledger Service Server Base URL (기본값: `http://127.0.0.1:8098`) |
+
+> 모든 LSS 요청에는 `X-API-Key` Header가 포함됩니다. 이 값은 `server_config` 테이블의 `API_KEY_LSS` 항목(초기값: `enter_lss_api_key_here`)에서 읽으며, Admin Console의 Server Configuration 메뉴에서 변경할 수 있습니다. 항목이 없거나 값이 비어 있으면 요청이 `SSRVISS01101` 오류로 실패합니다.
 
 # 6. 프로파일 설정 및 사용
 
@@ -631,7 +738,7 @@ Issuer 서버는 다양한 환경에서 실행될 수 있도록 `sample`와 `dev
 
 ```bash
 cd {source_directory}
-docker build -t did-issuer-server -f did-issuer-server/Dockerfile .
+docker build -t did-issuer-server -f Dockerfile .
 ```
 
 <br/>
@@ -748,6 +855,6 @@ docker-compose up -d
 이 명령어는 백그라운드에서 PostgreSQL 컨테이너를 실행합니다. 설정된 환경 변수에 따라 PostgreSQL 서버가 실행되며, 데이터베이스가 준비됩니다. 이 데이터베이스를 애플리케이션에서 사용할 수 있도록 연동 설정을 진행하면 됩니다.
 
 <!-- References -->
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/develop/release-V2.0.0.0/OpenDID_Installation_Guide-V2.0.0.0_ko.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0_ko.md
 [DID Besu Contract]: https://github.com/OmniOneID/did-besu-contract
 [Open DID Admin Console Guide]: ../admin/OpenDID_IssuerAdmin_Operation_Guide_ko.md

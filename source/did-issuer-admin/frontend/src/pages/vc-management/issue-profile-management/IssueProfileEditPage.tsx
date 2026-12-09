@@ -14,6 +14,7 @@ import VcSchemaSelectionDialog from "./VcSchemaSelectionDialog";
 import { formatErrorMessage } from "../../../utils/error-handler";
 import CredentialDefinitionSelectionDialog from "./CredentialDefinitionSelectionDialog";
 import { fetchCredentialDefinitions } from "../../../apis/zkp_management-api";
+import UserQuerySection, { UserQueryType } from "./UserQuerySection";
 
 type Props = {}
 
@@ -28,9 +29,11 @@ interface IssueProfileFormData {
     padding: string;
     initiateType: string;
     language: string;
+    issuanceMode: string;
     tags: string[];
     zkpEnabled: boolean;
     definitionId: string;
+    userQueryType: UserQueryType;
 }
 
 interface ErrorState {
@@ -45,6 +48,7 @@ interface ErrorState {
     padding?: string;
     initiateType?: string;
     language?: string;
+    issuanceMode?: string;
     tagsErrorMessage?: string;
     tags?: string[] | undefined;
     definitionId?: string;
@@ -80,10 +84,14 @@ const paddingOptions = [
   { value: "PKCS5", label: "PKCS5", disabled: false },
   { value: "NOPAD", label: "NOPAD", disabled: true }
 ];
-const initiateTypeOptions = [{ key: "User Initiate", value: "user_init" },
-{ key: "Issuer Initiate", "value": "issuer_init" }
-]
-    ;
+const initiateTypeOptions = [
+    { key: "User Initiate", value: "user_init" },
+    { key: "Issuer Initiate", "value": "issuer_init" }
+];
+const issuanceModeOptions = [
+    { key: "Direct", value: "DIRECT" },
+    { key: "Proxy", "value": "PROXY" }
+];
 
 const IssueProfileRegistrationPage = (props: Props) => {
     const navigate = useNavigate();
@@ -101,9 +109,11 @@ const IssueProfileRegistrationPage = (props: Props) => {
         padding: '',
         initiateType: '',
         language: '',
+        issuanceMode: '',
         tags: [''],
         zkpEnabled: false,
-        definitionId: ''
+        definitionId: '',
+        userQueryType: 'DB',
     });
 
     const [isLoading, setIsLoading] = useState(false);
@@ -138,8 +148,10 @@ const IssueProfileRegistrationPage = (props: Props) => {
             padding: formData.padding,
             initiateType: formData.initiateType,
             language: formData.language,
+            issuanceMode: formData.issuanceMode,
             tags: formData.tags,
-            zkpEnabled: formData.zkpEnabled,                      
+            zkpEnabled: formData.zkpEnabled,
+            userQueryType: formData.userQueryType,
         };
         
         if (formData.initiateType === 'issuer_init' && formData.zkpEnabled) {
@@ -193,6 +205,7 @@ const IssueProfileRegistrationPage = (props: Props) => {
         tempErrors.curve = validateCurve(formData.curve);
         tempErrors.padding = validatePadding(formData.padding);
         tempErrors.initiateType = validateInitiateType(formData.initiateType);
+        tempErrors.issuanceMode = validateIssuanceMode(formData.issuanceMode);
         tempErrors.language = validateLanguage(formData.language);
 
         if (formData.endpoints.length === 0) {
@@ -269,6 +282,11 @@ const IssueProfileRegistrationPage = (props: Props) => {
 
     const validateInitiateType = (initiateType?: string): string | undefined => {
         if (!initiateType) return 'Please choose a Iinitiate Type.';
+        return undefined;
+    };
+    
+    const validateIssuanceMode = (issuanceMode?: string): string | undefined => {
+        if (!issuanceMode) return 'Please choose a Issuance Mode.';
         return undefined;
     };
 
@@ -496,9 +514,11 @@ const IssueProfileRegistrationPage = (props: Props) => {
                     padding: data.issueProfile.padding,
                     initiateType: data.issueProfile.initiateType,
                     language: data.issueProfile.language,
+                    issuanceMode: data.issueProfile.issuanceMode,
                     tags: data.issueProfile.tags,
                     zkpEnabled: data.issueProfile.zkpEnabled,
                     definitionId: data.issueProfile.definitionId,
+                    userQueryType: (data.issueProfile.userQueryType as UserQueryType) ?? 'DB',
                 });
 
                 setSelectedItemId(data.issueProfile.vcSchemaId);
@@ -578,6 +598,13 @@ const IssueProfileRegistrationPage = (props: Props) => {
                         <FormHelperText error>{errors.initiateType}</FormHelperText>
                     </FormControl>
                     <TextField label="Language *" fullWidth margin="normal" size="small" error={!!errors.language} helperText={errors.language} value={formData.language} onChange={(e) => setFormData({ ...formData, language: e.target.value })} />
+                    <FormControl fullWidth size="small" sx={{ maxWidth: 800, margin: 'auto', mt: 2, }}>
+                        <InputLabel>Issuance Mode *</InputLabel>
+                        <Select label="Issuance Mode *" value={formData.issuanceMode} error={!!errors.issuanceMode} onChange={handleSelectChange("issuanceMode")}>
+                            {issuanceModeOptions.map((option) => <MenuItem key={option.key} value={option.value}> {option.key}</MenuItem>)}
+                        </Select>
+                        <FormHelperText error>{errors.issuanceMode}</FormHelperText>
+                    </FormControl>
                     {/* Endpoints 입력 필드 */}
                     <Typography variant="h6" sx={{ mt: 3 }}>Endpoints *</Typography>
                     {errors.endpointsErrorMessage && (
@@ -684,6 +711,10 @@ const IssueProfileRegistrationPage = (props: Props) => {
                     ))}
                     <Button startIcon={<AddCircleOutlineIcon />} sx={{ mt: 1 }} onClick={handleAddTag}>Add Tag</Button>
 
+                    <UserQuerySection
+                        value={formData.userQueryType}
+                        onChange={(type) => setFormData((prev) => ({ ...prev, userQueryType: type }))}
+                    />
 
                     {formData.initiateType === 'issuer_init' && (
                         <>

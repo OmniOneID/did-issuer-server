@@ -77,6 +77,7 @@ public enum ErrorCode {
     HOLDER_NOT_FOUND("00300", "The Holder does not exist.", 400),
     USER_NOT_FOUND("00301", "The User dose not exist.", 400),
     HOLDER_INVALID("00302", "The Holder is not valid.", 400),
+    INVALID_DATE_FORMAT("00303", "Invalid date format.", 400),
 
     // 400~ 499 = SDK(enc, dec, ...)
     CRYPTO_ENCODING_FAILED("00400", "Failed to encoding data.", 500),
@@ -108,6 +109,7 @@ public enum ErrorCode {
     WALLET_ALREADY_EXISTS("00425", "Failed to create wallet: wallet already exists.", 500),
     INVALID_PROOF_PURPOSE("00426", "Invalid proof purpose.", 400),
     CRYPTO_KEY_PAIR_ALREADY_EXISTS("00427", "Failed to generate keys: key already exists.", 500),
+    PUBLIC_KEY_NOT_FOUND("00428", "Public key not found.", 500),
 
     // ZKP 10400~10499 = ZKP Error
     ZKP_WALLET_INFO_NOT_FOUND("10400", "ZKP Wallet is not registered.", 400),
@@ -125,6 +127,7 @@ public enum ErrorCode {
 
     // 500~ 599 = Issuer Error
     CERTIFICATE_DATA_NOT_FOUND("00501", "Certificate VC data not found.", 500),
+    USER_QUERY_API_NOT_SUPPORTED("00502", "User Query API mode is not currently supported.", 400),
 
     // 600~ 699 = B/C
     BLOCKCHAIN_INITIALIZATION_FAILED("00600", "Failed to initialize blockchain.", 500),
@@ -180,12 +183,17 @@ public enum ErrorCode {
     CREDENTIAL_DEFINITION_SCHEMA_ALREADY_IN_USE("00832", "ZKP Credential schema is already in use.", 400),
     VC_SCHEMA_REGISTRATION_FAILED("00833", "Failed to register VC Schema. (Blockchain or List Provider)", 500),
     NAMESPACE_UPDATE_CONFLICT("00834", "Cannot update namespace: it is referenced by a VC schema.", 400),
+    OID4VCI_LIST_REGISTRATION_FAILED("00835", "Failed to request OID4VCI Issuer registration from List Provider.", 502),
+    OID4VCI_LIST_ISSUER_ALREADY_REGISTERED("00836", "OID4VCI Credential Issuer is already registered with List Provider.", 409),
 
 
     // 1000~ 10999 = Ledger Service Server
     LSS_FIND_VC_META_FAILED("01000", "Failed to find VC Meta.", 500),
+    SERVER_CONFIG_KEY_NOT_FOUND("01101", "Server configuration key not found.", 400),
 
     TAS_UNKNOWN_RESPONSE("000900", "Failed to process response: received unknown data from the Tas.", 500),
+
+    KYC_COMMUNICATION_ERROR("15505", "Failed to communicate with KYC server: unknown error occurred.", 500),
 
     UNKNOWN_SERVER_ERROR("99999", "An unknown server error.", 500),
 

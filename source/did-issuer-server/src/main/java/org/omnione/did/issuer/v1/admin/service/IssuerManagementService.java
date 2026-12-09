@@ -20,16 +20,17 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.base.util.CommonSdkCalls;
 import org.omnione.did.base.constants.UrlConstant;
-import org.omnione.did.base.db.constant.IssuerStatus;
+import org.omnione.did.sdk.issuer.model.common.enums.IssuerStatus;
 import org.omnione.did.base.db.domain.CertificateVc;
 import org.omnione.did.base.db.domain.EntityDidDocument;
 import org.omnione.did.base.db.domain.IssuerInfo;
 import org.omnione.did.base.exception.ErrorCode;
 import org.omnione.did.base.exception.OpenDidException;
 import org.omnione.did.base.response.ErrorResponse;
-import org.omnione.did.base.util.BaseCoreDidUtil;
-import org.omnione.did.base.util.BaseMultibaseUtil;
+import org.omnione.did.common.util.did.BaseCoreDidUtil;
+import org.omnione.did.common.util.multibase.BaseMultibaseUtil;
 import org.omnione.did.common.exception.HttpClientException;
 import org.omnione.did.common.util.HttpClientUtil;
 import org.omnione.did.common.util.JsonUtil;
@@ -76,6 +77,7 @@ public class IssuerManagementService {
     private final JsonParseService jsonParseService;
     private final DidDocumentQueryService didDocumentQueryService;
     private final EnrollEntityService enrollEntityService;
+    private final Oid4vciConfigService oid4vciConfigService;
 
     @Value(value = "${tas.url}")
     private String TAS_URL;
@@ -83,7 +85,8 @@ public class IssuerManagementService {
     public IssuerManagementService(IssuerInfoQueryService issuerInfoQueryService, StorageService storageService,
                                    CertificateVcQueryService certificateVcQueryService, FileWalletService fileWalletService,
                                    JsonParseService jsonParseService, DidDocumentQueryService didDocumentQueryService,
-                                   EnrollEntityService enrollEntityService, ApplicationConfigQueryService applicationConfigQueryService) {
+                                   EnrollEntityService enrollEntityService, ApplicationConfigQueryService applicationConfigQueryService,
+                                   Oid4vciConfigService oid4vciConfigService) {
         this.issuerInfoQueryService = issuerInfoQueryService;
         this.storageService = storageService;
         this.certificateVcQueryService = certificateVcQueryService;
@@ -91,6 +94,7 @@ public class IssuerManagementService {
         this.jsonParseService = jsonParseService;
         this.didDocumentQueryService = didDocumentQueryService;
         this.enrollEntityService = enrollEntityService;
+        this.oid4vciConfigService = oid4vciConfigService;
 //        this.TAS_URL = applicationConfigQueryService.getApplicationConfig().getTasUrl() + UrlConstant.Tas.ADMIN_V1;
     }
 
@@ -108,6 +112,13 @@ public class IssuerManagementService {
         }
 
         DidDocument didDocument = storageService.findDidDoc(issuerInfo.getDid());
+
+        if (issuerInfo.getStatus() == IssuerStatus.ACTIVATE) {
+            log.debug("\t--> Returning complete Issuer info with certificate VC");
+            String certificateVc = certificateVcQueryService.findCertificateVc().getVc();
+            return GetIssuerInfoReqDto.fromEntity(issuerInfo, didDocument, certificateVc);
+        }
+
         return GetIssuerInfoReqDto.fromEntity(issuerInfo, didDocument);
     }
 
@@ -118,7 +129,7 @@ public class IssuerManagementService {
      * @return an empty response
      */
     public EmptyResDto createCertificateVc(SendCertificateVcReqDto sendCertificateVcReqDto) {
-        byte[] decodedVc = BaseMultibaseUtil.decode(sendCertificateVcReqDto.getCertificateVc());
+        byte[] decodedVc = CommonSdkCalls.call(ErrorCode.CRYPTO_DECODING_FAILED, () -> BaseMultibaseUtil.decode(sendCertificateVcReqDto.getCertificateVc()));
         log.debug("Decoded VC: {}", new String(decodedVc));
 
         certificateVcQueryService.save(CertificateVc.builder()
@@ -136,6 +147,7 @@ public class IssuerManagementService {
      */
     public EmptyResDto updateEntityInfo(SendEntityInfoReqDto sendEntityInfoReqDto) {
         IssuerInfo existedIssuer = issuerInfoQueryService.getIssuerInfoOrNull();
+        String previousServerUrl = existedIssuer == null ? null : existedIssuer.getServerUrl();
 
         if (existedIssuer == null) {
             issuerInfoQueryService.save(IssuerInfo.builder()
@@ -154,6 +166,8 @@ public class IssuerManagementService {
             issuerInfoQueryService.save(existedIssuer);
         }
 
+        oid4vciConfigService.syncRegisteredIssuerUrl(previousServerUrl, sendEntityInfoReqDto.getServerUrl());
+
         return new EmptyResDto();
     }
 
@@ -168,6 +182,7 @@ public class IssuerManagementService {
 
         IssuerInfo issuerInfo = issuerInfoQueryService.findIssuerOrNull();
         log.debug("\t--> Found Issuer: {}", issuerInfo);
+        String previousServerUrl = issuerInfo == null ? null : issuerInfo.getServerUrl();
 
         if (issuerInfo == null) {
             log.debug("\t--> Issuer is not registered yet. Proceeding with new registration.");
@@ -178,6 +193,7 @@ public class IssuerManagementService {
                     .status(IssuerStatus.DID_DOCUMENT_REQUIRED)
                     .build();
             issuerInfoQueryService.save(issuerInfo);
+            oid4vciConfigService.syncRegisteredIssuerUrl(previousServerUrl, registerIssuerInfoReqDto.getServerUrl());
 
             log.debug("=== Finished registerIssuerInfo ===");
             return buildIssuerInfoResponse(issuerInfo);
@@ -193,6 +209,7 @@ public class IssuerManagementService {
         issuerInfo.setServerUrl(registerIssuerInfoReqDto.getServerUrl());
         issuerInfo.setCertificateUrl(registerIssuerInfoReqDto.getServerUrl() + "/api/v1/certificate-vc");
         issuerInfoQueryService.save(issuerInfo);
+        oid4vciConfigService.syncRegisteredIssuerUrl(previousServerUrl, registerIssuerInfoReqDto.getServerUrl());
 
         log.debug("=== Finished registerIssuerInfo ===");
 
@@ -273,13 +290,13 @@ public class IssuerManagementService {
         String did = "did:omn:issuer";
 
         Map<String, List<ProofPurpose>> purposes = BaseCoreDidUtil.createDefaultProofPurposes();
-        List<DidKeyInfo> keyInfos = BaseCoreDidUtil.getDidKeyInfosFromWallet(walletManager, did, purposes);
+        List<DidKeyInfo> keyInfos = CommonSdkCalls.call(ErrorCode.FAILED_TO_LOAD_KEY_ELEMENT, () -> BaseCoreDidUtil.getDidKeyInfosFromWallet(walletManager, did, purposes));
 
         DidManager didManager = new DidManager();
-        DidDocument unsignedDoc = BaseCoreDidUtil.createDidDocument(didManager, did, did, keyInfos);
+        DidDocument unsignedDoc = CommonSdkCalls.call(ErrorCode.FAILED_TO_GENERATE_DID_DOCUMENT, () -> BaseCoreDidUtil.createDidDocument(didManager, did, did, keyInfos));
 
         List<String> signingKeys = BaseCoreDidUtil.getSigningKeyIds(purposes);
-        DidDocument signedDoc = BaseCoreDidUtil.signAndAddProof(didManager, walletManager, signingKeys);
+        DidDocument signedDoc = CommonSdkCalls.call(ErrorCode.SIGNATURE_GENERATION_FAILED, () -> BaseCoreDidUtil.signAndAddProof(didManager, walletManager, signingKeys));
 
         return signedDoc;
     }
@@ -350,7 +367,7 @@ public class IssuerManagementService {
     private EmptyResDto sendRegisterDid(IssuerInfo issuerInfo, RequestRegisterDidReqDto requestRegisterDidReqDto) {
         String url = TAS_URL + UrlConstant.Tas.ADMIN_V1 + UrlConstant.Tas.REGISTER_DID_PUBLIC;
 
-        String encodedDidDocument = BaseMultibaseUtil.encode(requestRegisterDidReqDto.getDidDocument().getBytes());
+        String encodedDidDocument = CommonSdkCalls.call(ErrorCode.CRYPTO_ENCODING_FAILED, () -> BaseMultibaseUtil.encode(requestRegisterDidReqDto.getDidDocument().getBytes()));
         RegisterDidToTaReqDto registerDidToTaReqDto = RegisterDidToTaReqDto.builder()
                 .didDoc(encodedDidDocument)
                 .name(issuerInfo.getName())
@@ -362,7 +379,7 @@ public class IssuerManagementService {
             String request = JsonUtil.serializeToJson(registerDidToTaReqDto);
             return HttpClientUtil.postData(url, request, EmptyResDto.class);
         } catch (HttpClientException e) {
-            log.error("HttpClientException occurred while sending register-did-public request: {}", e.getResponseBody(), e);
+            log.error("TA register-did request failed with HTTP {}", e.getStatusCode(), e);
             ErrorResponse errorResponse = convertExternalErrorResponse(e.getResponseBody());
             throw new OpenDidException(errorResponse);
         } catch (Exception e) {
@@ -378,14 +395,18 @@ public class IssuerManagementService {
      *
      * @param resBody The JSON string representing the external error response
      * @return An ErrorResponse object parsed from the input string
-     * @throws OpenDidException with ErrorCode.ISSUER_UNKNOWN_RESPONSE if parsing fails
+     * @throws OpenDidException with ErrorCode.TAS_UNKNOWN_RESPONSE if parsing fails
      */
     private ErrorResponse convertExternalErrorResponse(String resBody) {
+        if (resBody == null || !resBody.stripLeading().startsWith("{")) {
+            log.warn("TA returned a non-JSON error response");
+            throw new OpenDidException(ErrorCode.TAS_UNKNOWN_RESPONSE);
+        }
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             return objectMapper.readValue(resBody, ErrorResponse.class);
         } catch (JsonProcessingException e) {
-            log.error("Failed to parse external error response: {}", resBody, e);
+            log.warn("Failed to parse TA error response", e);
             throw new OpenDidException(ErrorCode.TAS_UNKNOWN_RESPONSE);
         }
     }
@@ -443,7 +464,7 @@ public class IssuerManagementService {
         try {
             return HttpClientUtil.getData(url, RequestEntityStatusResDto.class);
         } catch (HttpClientException e) {
-            log.error("HttpClientException occurred while sending request-status request: {}", e.getResponseBody(), e);
+            log.error("TA request-status request failed with HTTP {}", e.getStatusCode(), e);
             ErrorResponse errorResponse = convertExternalErrorResponse(e.getResponseBody());
             throw new OpenDidException(errorResponse);
         } catch (Exception e) {

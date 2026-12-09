@@ -1,7 +1,8 @@
 import { useDialogs } from '@toolpad/core';
 import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import FullscreenLoader from '../../components/loading/FullscreenLoader';
+import { useSession } from '../../context/SessionContext';
 import { Box, Button, FormControl, FormHelperText, IconButton, InputLabel, Paper, Select, SelectChangeEvent, styled, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -30,6 +31,7 @@ interface ErrorState {
 const AdminRegisterPage = (props: Props) => {
     const navigate = useNavigate();
     const dialogs = useDialogs();
+    const { session } = useSession();
 
     const [formData, setFormData] = useState<AdminFormData>({
         loginId: '',
@@ -123,7 +125,7 @@ const AdminRegisterPage = (props: Props) => {
                     message: 'Admin registration completed.',
                     isModal: true,
                 },{
-                    onClose: async (result) =>  navigate('/admin-management'),
+                    onClose: async (result) =>  navigate('/admins/admin-management'),
                 });
     
             }).catch((error) => {
@@ -159,7 +161,7 @@ const AdminRegisterPage = (props: Props) => {
 
         verifyAdminIdUnique(formData.loginId as string)
         .then((response) => {
-            if (response.data.isUnique === false) {
+            if (response.data.unique === false) {
                 setErrors((prev) => ({ ...prev, loginId: 'Login ID already exists.' }));
                 setIsLoginIdIsValid(false);
                 setLoginIdCheckMessage('This login ID is already in use. Please choose a different one.');
@@ -186,7 +188,7 @@ const AdminRegisterPage = (props: Props) => {
         });
 
         if (result) {
-            navigate('/admin-management');
+            navigate('/admins/admin-management');
         }
     };
 
@@ -225,6 +227,10 @@ const AdminRegisterPage = (props: Props) => {
     const StyledInputArea = useMemo(() => styled(Box)(({ theme }) => ({
         marginTop: theme.spacing(2),
     })), []);
+
+    if (session?.user?.role !== 'ROOT') {
+        return <Navigate to="/admins/admin-management" replace />;
+    }
 
     return (
         <>

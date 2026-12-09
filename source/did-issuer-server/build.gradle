@@ -7,7 +7,7 @@ plugins {
 }
 
 group = 'org.omnione.did'
-version = '2.0.0'
+version = '3.0.0'
 
 java {
     sourceCompatibility = '21'
@@ -40,7 +40,10 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
     implementation 'org.web3j:core:4.14.0'
 
     // DB
@@ -78,11 +81,26 @@ dependencies {
     implementation 'org.apache.commons:commons-pool2:2.12.0'
     implementation('org.hyperledger.fabric:fabric-gateway-java:2.2.9')
     testRuntimeOnly 'com.h2database:h2'
-    implementation fileTree(dir: "libs", includes: ["*"])
+    implementation fileTree(dir: 'libs', includes: ['did-*.jar', 'opendid-*.jar'])
 
     implementation 'com.google.code.gson:gson'
 
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
+
+    // OID4VCI
+    implementation 'com.google.zxing:core:3.5.1'
+    implementation 'com.google.zxing:javase:3.5.1'
+
+    // oauth
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-authorization-server'
+    // mdoc
+    runtimeOnly 'com.augustcellars.cose:cose-java:1.1.0'
+    // mdoc
+    implementation 'com.upokecenter:cbor:4.5.2'
 }
 
 dependencyManagement {
@@ -95,6 +113,130 @@ tasks.named('test') {
     useJUnitPlatform {
         exclude("org/**/service/*.class")
         exclude("org/**/*.class")
+    }
+}
+
+tasks.register('adminPasswordTest', Test) {
+    group = 'verification'
+    description = 'Checks migration of legacy admin passwords to bcrypt.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.admin.service.query.AdminQueryServicePasswordTest'
+        includeTestsMatching 'org.omnione.did.base.property.JwtPropertyTest'
+        includeTestsMatching 'org.omnione.did.issuer.v1.admin.service.JwtServiceLogoutTest'
+        includeTestsMatching 'org.omnione.did.issuer.v1.admin.controller.SessionControllerLogoutTest'
+    }
+}
+
+tasks.register('oid4vciConfigTest', Test) {
+    group = 'verification'
+    description = 'Checks OID4VCI issuer metadata initialization and configuration.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.admin.service.Oid4vciConfigServiceTest'
+    }
+}
+
+tasks.register('userManagementServiceTest', Test) {
+    group = 'verification'
+    description = 'Checks that DID based user records are not merged through PII.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.admin.service.UserManagementServiceTest'
+    }
+}
+
+tasks.register('issuerEndpointConfigTest', Test) {
+    group = 'verification'
+    description = 'Checks registration of fixed OID4VCI issuer routes.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.base.config.IssuerEndpointConfigTest'
+        includeTestsMatching 'org.omnione.did.base.config.Oid4vcAuthServerConfigTest'
+    }
+}
+
+tasks.register('sdkRoutingTest', Test) {
+    group = 'verification'
+    description = 'Checks SDK issuance routing, including the existing TEST mode.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.helper.IssueServiceHelperSdkRoutingTest'
+    }
+}
+
+tasks.register('testIssueServiceTest', Test) {
+    group = 'verification'
+    description = 'Checks TEST issuance user lookup and holder DID propagation.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.TestIssueServiceTest'
+    }
+}
+
+tasks.register('proxyUserIssueTest', Test) {
+    group = 'verification'
+    description = 'Checks that proxy issuance resolves the user from the authenticated DID.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.UserInitIssueServiceTest'
+    }
+}
+
+tasks.register('credentialNonceRevocationFlowTest', Test) {
+    group = 'verification'
+    description = 'Runs the c_nonce issuance and signed credential revocation flow test.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.oid4vc.CredentialNonceRevocationFlowTest'
+    }
+}
+
+tasks.register('vcStatusRevocationTest', Test) {
+    group = 'verification'
+    description = 'Checks that VC revocation updates the published VC metadata status.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.VcStatusRevocationTest'
+    }
+}
+
+tasks.register('holderDidIssuanceProofTest', Test) {
+    group = 'verification'
+    description = 'Runs Holder DID proof key resolution tests for OID4VCI issuance.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.omnione.did.issuer.v1.agent.service.oid4vc.DidProofKeyResolverTest'
     }
 }
 
