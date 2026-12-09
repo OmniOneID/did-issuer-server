@@ -1309,4 +1309,4 @@ The `Admin Management > Password Policy Settings` screen configures the length, 
 | **Numbers (0-9)** | Whether numbers are required. |
 | **Special Characters (!@#$%^&*)** | Whether special characters are required. |
 
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/develop/unrelease-V2.0.0.0/OepnDID_Installation_Guide-V2.0.0.0_ko.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0.md
