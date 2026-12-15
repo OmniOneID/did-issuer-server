@@ -30,6 +30,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.omnione.did.base.db.constant.AdminRole;
+import org.omnione.did.base.db.constant.PasswordResetReason;
 
 import java.io.Serializable;
 
@@ -42,6 +43,10 @@ import java.io.Serializable;
 @Entity
 @Table(name = "\"admin\"")
 public class Admin extends BaseEntity implements Serializable {
+    @Builder.Default
+    @Column(name = "session_version", nullable = false)
+    private Long sessionVersion = 0L;
+
     @Id
     @Column(name = "id", nullable = false)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -50,8 +55,11 @@ public class Admin extends BaseEntity implements Serializable {
     @Column(name = "login_id", nullable = false, length = 50)
     private String loginId;
 
-    @Column(name = "login_password", nullable = false, length = 64)
+    @Column(name = "login_password", nullable = false, length = 120)
     private String loginPassword;
+
+    @Column(name = "password_algo", nullable = false, length = 20)
+    private String passwordAlgo;
 
     @Column(name = "name", nullable = true, length = 200)
     private String name;
@@ -68,4 +76,11 @@ public class Admin extends BaseEntity implements Serializable {
 
     @Column(name = "created_by", nullable = false, length = 50)
     private String createdBy;
+
+    @Column(name = "last_password_changed_at", nullable = true)
+    private java.time.Instant lastPasswordChangedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "password_reset_reason", nullable = true, length = 20)
+    private PasswordResetReason passwordResetReason;
 }

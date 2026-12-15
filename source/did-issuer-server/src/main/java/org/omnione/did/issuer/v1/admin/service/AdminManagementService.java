@@ -18,8 +18,10 @@ package org.omnione.did.issuer.v1.admin.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.base.db.constant.PasswordResetReason;
 import org.omnione.did.base.db.domain.Admin;
 import org.omnione.did.base.db.repository.AdminRepository;
+import org.omnione.did.issuer.v1.admin.dto.admin.ChangeAdminIdAndPasswordReqDto;
 import org.omnione.did.base.exception.ErrorCode;
 import org.omnione.did.base.exception.OpenDidException;
 import org.omnione.did.issuer.v1.admin.api.dto.EmptyResDto;
@@ -32,6 +34,7 @@ import org.omnione.did.issuer.v1.admin.service.query.AdminQueryService;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Service for managing administrator accounts in the Admin Console.
@@ -46,6 +49,7 @@ public class AdminManagementService {
 
     private final AdminQueryService adminQueryService;
     private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
 
     /**
      * Resets the password for an admin after validating the current password.
@@ -55,8 +59,11 @@ public class AdminManagementService {
      */
     public AdminDto resetPassword(ResetPasswordReqDto resetPasswordReqDto) {
         Admin admin = adminQueryService.findByLoginIdAndLoginPassword(resetPasswordReqDto.getLoginId(), resetPasswordReqDto.getOldPassword());
-        admin.setLoginPassword(resetPasswordReqDto.getNewPassword());
+        admin.setLoginPassword(passwordEncoder.encode(resetPasswordReqDto.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
         admin.setRequirePasswordReset(false);
+        admin.setPasswordResetReason(null);
+        admin.setLastPasswordChangedAt(java.time.Instant.now());
 
         return AdminDto.fromAdmin(adminRepository.save(admin));
     }
@@ -87,7 +94,7 @@ public class AdminManagementService {
      * Registers a new admin account after validating uniqueness of login ID.
      *
      * @param registerAdminReqDto DTO with registration information
-     * @return an empty response on success
+     * @return the deleted admin's login ID for the audit log
      */
     public EmptyResDto registerAdmin(RegisterAdminReqDto registerAdminReqDto) {
         Admin existingAdmin = adminQueryService.findByLoginIdOrNull(registerAdminReqDto.getLoginId());
@@ -100,8 +107,10 @@ public class AdminManagementService {
         Admin admin = Admin.builder()
                 .loginId(registerAdminReqDto.getLoginId())
                 .role(registerAdminReqDto.getRole())
-                .loginPassword(registerAdminReqDto.getLoginPassword())
+                .loginPassword(passwordEncoder.encode(registerAdminReqDto.getLoginPassword()))
+                .passwordAlgo("bcrypt")
                 .requirePasswordReset(true)
+                .passwordResetReason(PasswordResetReason.FIRST_LOGIN)
                 .emailVerified(false)
                 .createdBy("SYSTEM")
                 .build();
@@ -120,7 +129,7 @@ public class AdminManagementService {
     public VerifyAdminIdUniqueResDto verifyAdminIdUnique(String loginId) {
         long count = adminQueryService.countByLoginId(loginId);
         return VerifyAdminIdUniqueResDto.builder()
-                .isUnique(count == 0)
+                .unique(count == 0)
                 .build();
     }
 
@@ -130,10 +139,10 @@ public class AdminManagementService {
      * @param id the ID of the admin to delete
      * @return an empty response on success
      */
-    public EmptyResDto deleteAdmin(Long id) {
-        adminQueryService.findById(id);
+    public String deleteAdmin(Long id) {
+        Admin admin = adminQueryService.findById(id);
         adminRepository.deleteById(id);
-        return new EmptyResDto();
+        return admin.getLoginId();
     }
 
     /**
@@ -144,10 +153,40 @@ public class AdminManagementService {
      */
     public EmptyResDto resetPasswordByRoot(ResetPasswordByRootReqDto resetPasswordByRootReqDto) {
         Admin admin = adminQueryService.findByLoginId(resetPasswordByRootReqDto.getLoginId());
-        admin.setLoginPassword(resetPasswordByRootReqDto.getNewPassword());
+        admin.setLoginPassword(passwordEncoder.encode(resetPasswordByRootReqDto.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
         admin.setRequirePasswordReset(true);
+        admin.setPasswordResetReason(PasswordResetReason.ADMIN_FORCED);
 
         adminRepository.save(admin);
         return new EmptyResDto();
+    }
+
+    /**
+     * Changes both the login ID and password for an admin (used on first login).
+     *
+     * @param req DTO containing old/new login ID and old/new password
+     * @return updated AdminDto
+     */
+    public AdminDto changeAdminIdAndPassword(ChangeAdminIdAndPasswordReqDto req) {
+        Admin admin = adminQueryService.findByLoginIdAndLoginPassword(req.getOldLoginId(), req.getOldPassword());
+
+        if (!req.getOldLoginId().equals(req.getNewLoginId())) {
+            Admin existingWithNewId = adminQueryService.findByLoginIdOrNull(req.getNewLoginId());
+            if (existingWithNewId != null) {
+                throw new OpenDidException(ErrorCode.ADMIN_ALREADY_EXISTS);
+            }
+        } else {
+            throw new OpenDidException(ErrorCode.ADMIN_ALREADY_EXISTS);
+        }
+
+        admin.setLoginId(req.getNewLoginId());
+        admin.setLoginPassword(passwordEncoder.encode(req.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
+        admin.setRequirePasswordReset(false);
+        admin.setPasswordResetReason(null);
+        admin.setLastPasswordChangedAt(java.time.Instant.now());
+
+        return AdminDto.fromAdmin(adminRepository.save(admin));
     }
 }

@@ -10,6 +10,7 @@ spring:
           - logging
           - spring-docs
           - blockchain
+          - issuer
         sample:
           - database-sample
           - wallet
@@ -41,3 +42,16 @@ management:
 
 tas:
   url: http://127.0.0.1:8090
+
+list:
+  url: http://127.0.0.1:8090
+
+kyc:
+  url: http://127.0.0.1:8091
+
+security:
+  jwt:
+    # Sample default; override with ADMIN_JWT_SECRET when needed.
+    secret: ${ADMIN_JWT_SECRET:opendidAdminJWTsecretPasswordSample}
+    access-ttl-seconds: 1800
+    refresh-ttl-seconds: 1209600

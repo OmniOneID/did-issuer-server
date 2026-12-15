@@ -17,10 +17,11 @@
 package org.omnione.did.issuer.v1.agent.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.base.util.CommonSdkCalls;
 import org.omnione.did.base.exception.ErrorCode;
 import org.omnione.did.base.exception.OpenDidException;
 import org.omnione.did.base.property.WalletProperty;
-import org.omnione.did.base.util.BaseWalletUtil;
+import org.omnione.did.common.util.wallet.BaseWalletUtil;
 import org.omnione.did.wallet.exception.WalletException;
 import org.omnione.did.wallet.key.WalletManagerInterface;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,7 @@ public class FileWalletService {
 
     public FileWalletService(WalletProperty walletProperty) {
         this.walletProperty = walletProperty;
-        this.walletManager = BaseWalletUtil.getFileWalletManager();
+        this.walletManager = CommonSdkCalls.call(ErrorCode.FAILED_TO_GET_FILE_WALLET_MANAGER, () -> BaseWalletUtil.getFileWalletManager());
     }
 
     /**
@@ -92,12 +93,49 @@ public class FileWalletService {
         }
     }
 
+    /**
+     * Generates a compact signature for the given key and binary data.
+     *
+     * @param keyId Key ID.
+     * @param hash Hash data.
+     * @return Generated signature.
+     * @throws OpenDidException if signature generation fails.
+     */
+    public byte[] generateCompactSignatureByHash(String keyId, byte[] hash) {
+        try {
+            if (!walletManager.isConnect()) {
+                log.info("Wallet manager disConnect. Connecting to wallet...");
+                connectToWallet();
+            }
+
+            byte[] signature = walletManager.generateCompactSignatureFromHash(keyId, hash);
+            log.info("Compact signature generated for keyId: {}", keyId);
+            return signature;
+        } catch (OpenDidException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new OpenDidException(ErrorCode.SIGNATURE_GENERATION_FAILED);
+        }
+    }
+
+    public String getPublicKeyByKid(String kid) {
+        try {
+            if (!walletManager.isConnect()) {
+                log.info("Wallet manager disConnect. Connecting to wallet...");
+                connectToWallet();
+            }
+            return walletManager.getPublicKey(kid);
+        } catch (WalletException e) {
+            throw new OpenDidException(ErrorCode.PUBLIC_KEY_NOT_FOUND);
+        }
+    }
+
     public WalletManagerInterface initializeWalletWithKeys() {
-        WalletManagerInterface walletManager = BaseWalletUtil.initializeWalletWithKeys(
+        WalletManagerInterface walletManager = CommonSdkCalls.call(ErrorCode.WALLET_CONNECT_FAILURE, () -> BaseWalletUtil.initializeWalletWithKeys(
                 walletProperty.getFilePath(),
                 walletProperty.getPassword(),
                 "auth", "assert", "keyagree", "invoke"
-        );
+        ));
 
         return walletManager;
     }
