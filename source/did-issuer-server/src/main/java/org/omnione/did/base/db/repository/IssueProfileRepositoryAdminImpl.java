@@ -54,7 +54,8 @@ public class IssueProfileRepositoryAdminImpl implements IssueProfileRepositoryAd
 
         if (searchKey != null && searchValue != null && !searchValue.isEmpty()) {
             predicate = switch (searchKey) {
-                case "title" -> predicate.and(issueProfile.title.eq(searchValue));
+                case "vcPlanId" -> predicate.and(issueProfile.vcPlanId.containsIgnoreCase(searchValue));
+                case "title" -> predicate.and(issueProfile.title.containsIgnoreCase(searchValue));
                 default -> predicate.and(Expressions.FALSE);
             };
         }

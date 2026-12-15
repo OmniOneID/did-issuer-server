@@ -35,5 +35,23 @@
   <include file="set.2/admin-2phase-vc-update.xml" relativeToChangelogFile="true"/>
   <include file="set.2/admin-2phase-vc-profile-update.xml" relativeToChangelogFile="true"/>
   <include file="set.2/admin-2phase_admin.xml" relativeToChangelogFile="true"/>
+  <include file="set.3/create-table_server_config.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/create-table_admin_password_policy.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/alter-table_admin_add_password_fields.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/update-password_reset_reason_admin.xml" relativeToChangelogFile="true"/>
+  <include file="set.5/add-publishedCertificateUrl-column_issuer.xml" relativeToChangelogFile="true"/>
+  <include file="set.6/add-user-query-type-to-issue-profile.xml" relativeToChangelogFile="true"/>
+  <include file="set.6/add-unique-constraint-user-did-vc-schema.xml" relativeToChangelogFile="true"/>
 
+  <include file="./set.4/add-issuanceMode-column_issue_profile.xml" relativeToChangelogFile="true"/>
+  <include file="./set.4/drop-nullable-did-column_vc_profile.xml" relativeToChangelogFile="true"/>
+
+  <include file="./set.7/create-table_credential_config.xml" relativeToChangelogFile="true"/>
+  <include file="./set.7/create-table_oid4vc.xml" relativeToChangelogFile="true"/>
+  <include file="./set.7/create-table_status-list.xml" relativeToChangelogFile="true"/>
+  <include file="./set.8/add-oid4vc-revocation-columns.xml" relativeToChangelogFile="true"/>
+  <include file="./set.9/create-table_api_log.xml" relativeToChangelogFile="true"/>
+
+  <include file="./set.9/expand_admin_login_password.xml" relativeToChangelogFile="true"/>
+  <include file="./set.9/add-column_admin_session_version.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

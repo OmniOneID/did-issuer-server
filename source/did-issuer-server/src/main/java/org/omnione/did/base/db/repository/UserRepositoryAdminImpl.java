@@ -4,12 +4,12 @@ import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import org.omnione.did.base.db.domain.QUser;
 import org.omnione.did.base.db.domain.QVcSchema;
 import org.omnione.did.base.db.domain.User;
-import org.omnione.did.base.db.domain.VcSchema;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -49,13 +49,19 @@ public class UserRepositoryAdminImpl implements UserRepositoryAdmin {
     }
 
     public BooleanExpression buildPredicate(String searchKey, String searchValue) {
-        QVcSchema vcSchema = QVcSchema.vcSchema;
+        QUser qUser = QUser.user;
         BooleanExpression predicate = Expressions.asBoolean(true).isTrue();
 
         if (searchKey != null && searchValue != null && !searchValue.isEmpty()) {
             predicate = switch (searchKey) {
-                case "vcSchemaId" -> predicate.and(vcSchema.vcSchemaId.contains(searchValue));
-                case "title" -> predicate.and(vcSchema.title.contains(searchValue));
+                case "did" -> predicate.and(qUser.did.containsIgnoreCase(searchValue));
+                case "vcSchemaId" -> {
+                    QVcSchema vcSchema = QVcSchema.vcSchema;
+                    yield predicate.and(qUser.vcSchemaId.in(
+                            JPAExpressions.select(vcSchema.id)
+                                    .from(vcSchema)
+                                    .where(vcSchema.vcSchemaId.containsIgnoreCase(searchValue))));
+                }
                 default -> predicate.and(Expressions.FALSE);
             };
         }

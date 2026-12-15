@@ -6,6 +6,7 @@ import CustomDialog from "../../../components/dialog/CustomDialog";
 import FullscreenLoader from "../../../components/loading/FullscreenLoader";
 import { Box, Button, Paper, styled, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material";
 import { formatErrorMessage } from "../../../utils/error-handler";
+import UserQuerySection, { UserQueryType } from "./UserQuerySection";
 
 type Props = {}
 
@@ -29,9 +30,20 @@ const IssueProfileDetailPage = (props: Props) => {
     { key: "Issuer Initiate", value: "issuer_init" }
   ];
 
+  // Issuance Mode 옵션
+  const issuanceModeOptions = [
+    { key: "Direct", value: "DIRECT" },
+    { key: "Proxy", value: "PROXY" }
+  ];
+
   // 선택한 initiateType의 key 반환 함수
   const getInitiateTypeKey = (value: string) => {
     return initiateTypeOptions.find(option => option.value === value)?.key || "Unknown";
+  };
+
+  // 선택한 issuanceMode의 key 반환 함수
+  const getIssuanceModeKey = (value: string) => {
+    return issuanceModeOptions.find(option => option.value === value)?.key || "Unknown";
   };
 
   const handleOpenVcSchemaDetail = () => {
@@ -56,7 +68,7 @@ const IssueProfileDetailPage = (props: Props) => {
       try {
         const { data } = await getIssueProfile(numericIssueProfileId);
         setIssueProfileData({
-          vcPlanId: data.issueProfile.vcSchemaId,
+          vcPlanId: data.issueProfile.vcPlanId,
           title: data.issueProfile.title,
           description: data.issueProfile.description,
           vcSchemaId: data.vcSchemaName,
@@ -65,10 +77,12 @@ const IssueProfileDetailPage = (props: Props) => {
           curve: data.issueProfile.curve,
           padding: data.issueProfile.padding,
           language: data.issueProfile.language,
+          issuanceMode: data.issueProfile.issuanceMode,
           initiateType: data.issueProfile.initiateType,
           tags: data.issueProfile.tags,
           credentialDefinitionId: data.issueProfile.definitionId,
-          zkpEnabled: data.issueProfile.zkpEnabled
+          zkpEnabled: data.issueProfile.zkpEnabled,
+          userQueryType: (data.issueProfile.userQueryType as UserQueryType) ?? 'DB',
         });
         setNumericVcSchemaId(data.issueProfile.vcSchemaId);
       } catch (err) {
@@ -128,6 +142,15 @@ const IssueProfileDetailPage = (props: Props) => {
           />
           <TextField label="Language" value={issueProfileData?.language || ''} fullWidth variant="standard" margin="normal" slotProps={{ input: { readOnly: true } }} />
 
+          <TextField
+            label="Issuance Mode"
+            value={getIssuanceModeKey(issueProfileData?.issuanceMode)}
+            fullWidth
+            variant="standard"
+            margin="normal"
+            slotProps={{ input: { readOnly: true } }}
+          />
+
           <Typography variant="h6" sx={{ mt: 3 }}>Endpoints</Typography>
           <TableContainer component={Paper} sx={{ maxHeight: 400, overflow: "auto", mt: 2 }}>
             <Table>
@@ -171,6 +194,11 @@ const IssueProfileDetailPage = (props: Props) => {
               </TableBody>
             </Table>
           </TableContainer>
+
+          <UserQuerySection
+            value={issueProfileData?.userQueryType ?? 'DB'}
+            readOnly
+          />
 
           {issueProfileData?.zkpEnabled && (
           <>

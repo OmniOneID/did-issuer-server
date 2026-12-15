@@ -17,13 +17,14 @@
 package org.omnione.did.issuer.v1.admin.dto.issuer;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import org.omnione.did.issuer.v1.agent.helper.PublishCertificateHelper;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
-import org.omnione.did.base.db.constant.IssuerStatus;
+import org.omnione.did.sdk.issuer.model.common.enums.IssuerStatus;
 import org.omnione.did.base.db.domain.IssuerInfo;
 import org.omnione.did.data.model.did.DidDocument;
 
@@ -49,6 +50,7 @@ public class GetIssuerInfoReqDto {
     private IssuerStatus status;
     private String serverUrl;
     private String certificateUrl;
+    private String certificateVc;
     private DidDocument didDocument;
     private String createdAt;
     private String updatedAt;
@@ -61,7 +63,7 @@ public class GetIssuerInfoReqDto {
                         .name(t.getName())
                         .status(t.getStatus())
                         .serverUrl(t.getServerUrl())
-                        .certificateUrl(t.getCertificateUrl())
+                        .certificateUrl(PublishCertificateHelper.buildCertificateVcUrl(issuerInfo))
                         .createdAt(formatInstant(t.getCreatedAt()))
                         .updatedAt(formatInstant(t.getUpdatedAt()))
                         .build())
@@ -76,7 +78,24 @@ public class GetIssuerInfoReqDto {
                         .name(t.getName())
                         .status(t.getStatus())
                         .serverUrl(t.getServerUrl())
-                        .certificateUrl(t.getCertificateUrl())
+                        .certificateUrl(PublishCertificateHelper.buildCertificateVcUrl(issuerInfo))
+                        .didDocument(didDocument)
+                        .createdAt(formatInstant(t.getCreatedAt()))
+                        .updatedAt(formatInstant(t.getUpdatedAt()))
+                        .build())
+                .orElse(null);
+    }
+
+    public static GetIssuerInfoReqDto fromEntity(IssuerInfo issuerInfo, DidDocument didDocument, String certificateVc) {
+        return Optional.ofNullable(issuerInfo)
+                .map(t -> GetIssuerInfoReqDto.builder()
+                        .id(t.getId())
+                        .did(t.getDid())
+                        .name(t.getName())
+                        .status(t.getStatus())
+                        .serverUrl(t.getServerUrl())
+                        .certificateVc(certificateVc)
+                        .certificateUrl(PublishCertificateHelper.buildCertificateVcUrl(issuerInfo))
                         .didDocument(didDocument)
                         .createdAt(formatInstant(t.getCreatedAt()))
                         .updatedAt(formatInstant(t.getUpdatedAt()))
